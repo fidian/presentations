@@ -8,7 +8,7 @@ css: style.css
 
 Tyler Akins
 
-![](badge.jpg)
+![](communication.png)
 
 ---
 
