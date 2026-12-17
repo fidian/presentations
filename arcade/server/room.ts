@@ -1,3 +1,4 @@
+import { cleanInput } from "./validate";
 import type { ServerWebSocket } from "bun";
 import { games, getGame } from "../shared/games/index";
 import {
@@ -36,6 +37,9 @@ interface Player {
 }
 
 const TICK_MS = 50;
+const MAX_PLAYERS = 60;
+/** Largest client message accepted; solo tile views are a few KB. */
+const MAX_MSG_BYTES = 32 * 1024;
 const COUNTDOWN_MS = 3600;
 
 export interface Publisher {
@@ -96,6 +100,7 @@ export class Room {
     }
 
     message(ws: WS, raw: string | Buffer) {
+        if (raw.length > MAX_MSG_BYTES) return;
         let msg: ClientMsg;
         try {
             msg = JSON.parse(String(raw));
@@ -111,9 +116,14 @@ export class Room {
                 break;
             case "in": {
                 const p = this.player(ws);
-                if (!p || !this.arena || !msg.e || typeof msg.e !== "object") return;
+                const e = cleanInput(msg.e);
+                if (!p || !this.arena || !e) return;
                 if (this.phase === "demo" || (this.phase === "playing" && p.inRound)) {
-                    this.arena.game.input(this.arena.state, p.id, msg.e);
+                    try {
+                        this.arena.game.input(this.arena.state, p.id, e);
+                    } catch (err) {
+                        console.error(`input error from ${p.name}:`, err);
+                    }
                 }
                 break;
             }
@@ -134,8 +144,17 @@ export class Room {
         if (ws.data.host) return;
         name = String(name ?? "").replace(/\s+/g, " ").trim().slice(0, 14) || "Player";
         color = /^#[0-9a-f]{6}$/i.test(color) ? color : "#ffffff";
-        let p = token ? [...this.players.values()].find((x) => x.token === token) : undefined;
+        // A socket that already said hello keeps its player; repeat hellos only rename.
+        let p = ws.data.id ? this.players.get(ws.data.id) : undefined;
+        if (!p && token) p = [...this.players.values()].find((x) => x.token === token);
         const isNew = !p;
+        if (!p && this.players.size >= MAX_PLAYERS) {
+            console.log(`refused ${name}: room full (${MAX_PLAYERS} players)`);
+            try {
+                ws.close(4002, "full");
+            } catch {}
+            return;
+        }
         if (p) {
             if (p.ws && p.ws !== ws) {
                 try {
@@ -414,6 +433,15 @@ export class Room {
     }
 
     private tick() {
+        try {
+            this.tickInner();
+        } catch (err) {
+            // Keep the loop alive; a bad frame should not freeze the round for everyone.
+            console.error("arena tick error:", err);
+        }
+    }
+
+    private tickInner() {
         const a = this.arena;
         if (!a) return;
         if (this.phase === "demo" || this.phase === "playing") a.game.step(a.state, TICK_MS);
