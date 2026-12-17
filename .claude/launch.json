@@ -4,8 +4,18 @@
     {
       "name": "presentations",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["start"],
+      "runtimeArgs": [
+        "start"
+      ],
       "port": 4000
+    },
+    {
+      "name": "arcade",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": [
+        "arcade/server/index.ts"
+      ],
+      "port": 3000
     }
   ]
 }

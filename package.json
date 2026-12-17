@@ -1,10 +1,13 @@
 {
     "private": true,
     "scripts": {
-        "postinstall": "npm run postinstall-js && npm run postinstall-css",
+        "postinstall": "npm run postinstall-js && npm run postinstall-css && npm run postinstall-arcade",
         "postinstall-css": "cp node_modules/reveal.js/dist/reveal.css node_modules/reveal.js/dist/theme/night.css css/",
         "postinstall-js": "cp node_modules/reveal.js/dist/reveal.mjs js/reveal.js ; cp node_modules/reveal.js/dist/plugin/markdown.mjs js/markdown.js ; cp node_modules/reveal.js/dist/plugin/notes.mjs js/notes.js ; cp node_modules/fudgel/dist/fudgel.mjs js/fudgel.js",
-        "start": "light-server -s . -o -w 'js/*, css/*, **/index.html'"
+        "start": "bun tools/start.ts",
+        "postinstall-arcade": "cd arcade && bun install",
+        "start:slides": "light-server -s . -o -w 'js/*, css/*, **/index.html'",
+        "start:arcade": "cd arcade && bun run start"
     },
     "dependencies": {
         "fudgel": "^4.1.0",

@@ -1,0 +1,434 @@
+import { play, shellSounds, unlockAudio } from "../shared/audio";
+import { games, getGame } from "../shared/games/index";
+import type { HostCmd, PhaseInfo, PlayerInfo, ResultRow, ServerMsg } from "../shared/protocol";
+import type { ArenaGame, Game } from "../shared/types";
+import { Net } from "./net";
+import { sizeCanvas } from "./viewport";
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+if (!["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+    $("host").hidden = true;
+    $("denied").hidden = false;
+    throw new Error("host page must be opened on localhost");
+}
+
+const net = new Net("host");
+let phase: PhaseInfo = { phase: "lobby", gameId: null, seed: 0, round: 0, startAt: 0, endsAt: 0, participants: [] };
+let roster: PlayerInfo[] = [];
+let results: ResultRow[] = [];
+let game: Game | undefined;
+let pickerOpen = false;
+let lastCount = "";
+let currentUrl = "";
+let dismissedRound = -1;
+
+const soloViews = new Map<string, unknown>();
+let arenaView: any = null;
+let arenaStatic: unknown = undefined;
+
+function cmd(c: HostCmd) {
+    net.send({ t: "host", ...c });
+}
+
+// ------------------------------------------------------------------ messages
+
+net.on((msg: ServerMsg) => {
+    switch (msg.t) {
+        case "join": {
+            currentUrl = msg.url;
+            $("qrSmall").innerHTML = msg.qrSvg;
+            $("qrBig").innerHTML = msg.qrSvg;
+            $("urlSmall").textContent = msg.url.replace(/^http:\/\//, "").replace(/\/$/, "");
+            $("urlBig").textContent = $("urlSmall").textContent;
+            const sel = $<HTMLSelectElement>("addr");
+            sel.innerHTML = "";
+            const host = new URL(msg.url).hostname;
+            const addrs = [...new Set([host, ...msg.addresses])];
+            for (const a of addrs) {
+                const o = document.createElement("option");
+                o.value = a;
+                o.textContent = a;
+                o.selected = a === host;
+                sel.append(o);
+            }
+            break;
+        }
+        case "phase": {
+            const prevGame = phase.gameId;
+            phase = msg;
+            game = msg.gameId ? getGame(msg.gameId) : undefined;
+            if (msg.gameId !== prevGame) {
+                arenaView = null;
+                arenaStatic = undefined;
+                soloViews.clear();
+            }
+            if (msg.phase !== "demo") pickerOpen = false;
+            if (msg.phase === "results") play(shellSounds, "fanfare");
+            if (msg.phase !== "results") results = [];
+            layout();
+            break;
+        }
+        case "roster":
+            roster = msg.players;
+            renderBoard();
+            syncTiles();
+            break;
+        case "results":
+            results = msg.rows;
+            break;
+        case "tile":
+            soloViews.set(msg.id, msg.v);
+            soloVer.set(msg.id, (soloVer.get(msg.id) ?? 0) + 1);
+            break;
+        case "arena":
+            if (msg.s !== undefined) arenaStatic = msg.s;
+            arenaView = msg.v;
+            arenaVer++;
+            break;
+    }
+});
+
+// ------------------------------------------------------------------ toolbar
+
+$("bLobby").onclick = () => cmd({ cmd: "lobby" });
+$("bGames").onclick = () => {
+    pickerOpen = !pickerOpen;
+    layout();
+};
+$("bDemo").onclick = () => cmd({ cmd: "demo" });
+$("bStart").onclick = () => cmd({ cmd: "countdown" });
+$("bEnd").onclick = () => cmd({ cmd: "end" });
+$("bReset").onclick = () => {
+    if (confirm("Reset everyone's total points to zero?")) cmd({ cmd: "reset" });
+};
+$<HTMLSelectElement>("addr").onchange = (e) => cmd({ cmd: "address", host: (e.target as HTMLSelectElement).value });
+
+addEventListener("pointerdown", () => unlockAudio(), { capture: true });
+addEventListener("keydown", (e) => {
+    unlockAudio();
+    if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    switch (e.key.toLowerCase()) {
+        case "l":
+            $("bLobby").click();
+            break;
+        case "g":
+            $("bGames").click();
+            break;
+        case "p":
+            $("bDemo").click();
+            break;
+        case "s":
+            $("bStart").click();
+            break;
+        case "e":
+            $("bEnd").click();
+            break;
+        case "h":
+            document.body.classList.toggle("hideTools");
+            break;
+        case "escape":
+            closeMenu();
+            break;
+    }
+});
+
+function layout() {
+    const p = phase.phase;
+    const inGame = p !== "lobby";
+    $("lobby").hidden = inGame;
+    $("picker").hidden = inGame && !pickerOpen;
+    $("tiles").hidden = !inGame || pickerOpen;
+    $("qrBox").hidden = !inGame;
+    $<HTMLButtonElement>("bDemo").disabled = !game || p === "countdown" || p === "playing";
+    $<HTMLButtonElement>("bStart").disabled = !game || !(p === "demo" || p === "results");
+    $<HTMLButtonElement>("bEnd").disabled = !(p === "playing" || p === "countdown");
+    $<HTMLButtonElement>("bGames").disabled = p === "countdown" || p === "playing";
+    const label: Record<string, string> = {
+        lobby: "LOBBY",
+        demo: "PRACTICE",
+        countdown: "GET READY",
+        playing: `ROUND ${phase.round}`,
+        results: "RESULTS",
+    };
+    $("phaseLabel").textContent = label[p] ?? "";
+    for (const b of document.querySelectorAll<HTMLButtonElement>("#pickGrid button")) b.classList.toggle("on", b.dataset.id === phase.gameId);
+    renderBoard();
+    syncTiles();
+}
+
+// ------------------------------------------------------------------ picker (simulated screenshots, no names)
+
+function buildPicker() {
+    const grid = $("pickGrid");
+    grid.innerHTML = "";
+    for (const g of games) {
+        const b = document.createElement("button");
+        b.dataset.id = g.id;
+        b.title = g.label;
+        const c = document.createElement("canvas");
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = g.kind === "solo" ? "SOLO" : (g as ArenaGame).teams ? "TEAMS" : "MULTI";
+        b.append(c, badge);
+        b.onclick = () => {
+            pickerOpen = false;
+            cmd({ cmd: "select", game: g.id });
+            layout();
+        };
+        grid.append(b);
+        const ctx = sizeCanvas(c, 240);
+        c.style.width = c.style.height = ""; // let CSS scale it to the grid cell
+        try {
+            g.render(ctx, g.preview(), { t: 0, me: null, tile: false });
+        } catch (err) {
+            console.error(`preview failed for ${g.id}`, err);
+        }
+    }
+}
+buildPicker();
+
+// ------------------------------------------------------------------ leaderboard
+
+const live = () => phase.phase === "playing" || phase.phase === "countdown";
+
+function sortedPlayers(): PlayerInfo[] {
+    if (live()) {
+        return [...roster]
+            .filter((p) => p.inRound)
+            .sort((a, b) => Number(a.out) - Number(b.out) || b.score - a.score || b.total - a.total);
+    }
+    return [...roster].sort((a, b) => b.total - a.total || Number(b.connected) - Number(a.connected));
+}
+
+function renderBoard() {
+    const board = $("board");
+    board.innerHTML = "";
+    const list = sortedPlayers();
+    if (live()) {
+        // Spectators (joined late) at the bottom.
+        list.push(...roster.filter((p) => !p.inRound));
+    }
+    list.forEach((p, i) => {
+        const li = document.createElement("li");
+        li.className = `${p.connected ? "" : "off"} ${live() && p.out ? "out" : ""}`;
+        const team = game?.kind === "arena" && (game as ArenaGame).teams && p.team !== undefined ? (p.team ? " 🟦" : " 🟥") : "";
+        li.innerHTML = `<span class="pl">${i + 1}</span><span class="nm"><span class="dot" style="background:${p.color}"></span></span><span class="sc">${p.inRound || phase.phase === "results" ? p.score : ""}</span><span class="tot">${p.total}</span>`;
+        li.querySelector(".nm")!.append(document.createTextNode(p.name + team));
+        li.onclick = (e) => openMenu(p, e);
+        board.append(li);
+    });
+    const n = roster.filter((p) => p.connected).length;
+    $("joinCount").textContent = `${n} player${n === 1 ? "" : "s"} joined`;
+}
+
+// ------------------------------------------------------------------ player menu
+
+function closeMenu() {
+    document.getElementById("playerMenu")?.remove();
+}
+
+function openMenu(p: PlayerInfo, e: MouseEvent) {
+    closeMenu();
+    const m = document.createElement("div");
+    m.id = "playerMenu";
+    m.style.left = `${e.clientX}px`;
+    m.style.top = `${Math.min(e.clientY, innerHeight - 200)}px`;
+    const add = (label: string, fn: () => void) => {
+        const b = document.createElement("button");
+        b.textContent = label;
+        b.onclick = () => {
+            closeMenu();
+            fn();
+        };
+        m.append(b);
+    };
+    add("Rename…", () => {
+        const name = prompt(`New name for ${p.name}`, p.name);
+        if (name) cmd({ cmd: "rename", id: p.id, name });
+    });
+    add("Red team", () => cmd({ cmd: "team", id: p.id, team: 0 }));
+    add("Blue team", () => cmd({ cmd: "team", id: p.id, team: 1 }));
+    add("Kick", () => {
+        if (confirm(`Remove ${p.name} from the game?`)) cmd({ cmd: "kick", id: p.id });
+    });
+    add("Cancel", () => {});
+    document.body.append(m);
+    setTimeout(() => addEventListener("click", closeMenu, { once: true }), 0);
+}
+
+// ------------------------------------------------------------------ player tiles
+
+interface Tile {
+    el: HTMLDivElement;
+    canvas: HTMLCanvasElement;
+    ctx: CanvasRenderingContext2D;
+    name: HTMLSpanElement;
+    score: HTMLSpanElement;
+    rank: HTMLSpanElement;
+    px: number;
+    /** Version of the view last drawn, so tiles only redraw when something changed. */
+    drawn: number;
+}
+const tiles = new Map<string, Tile>();
+const soloVer = new Map<string, number>();
+let arenaVer = 0;
+let layoutVer = 0;
+
+const GAP = 10;
+const LABEL = 26; // name/score strip under each tile
+const FULL_DETAIL_PX = 300; // tiles at least this big get the full-detail render
+
+/** Largest square cell so every tile fits on screen. The spotlight tile takes 2×2 cells. */
+function tileGrid(n: number, spotlight: boolean): { size: number; cols: number } {
+    const box = $("content").getBoundingClientRect();
+    const W = box.width - 24;
+    const H = box.height - 24;
+    const cells = n + (spotlight ? 3 : 0);
+    let best = { size: 60, cols: Math.max(1, Math.floor(W / 70)) };
+    for (let cols = spotlight ? 2 : 1; cols <= Math.max(2, cells); cols++) {
+        let rows = Math.ceil(cells / cols);
+        if (spotlight) rows = Math.max(rows, 2);
+        const size = Math.floor(Math.min((W - (cols - 1) * GAP) / cols, (H - (rows - 1) * GAP) / rows - LABEL));
+        if (size > best.size) best = { size, cols };
+    }
+    best.size = Math.min(best.size, 520);
+    return best;
+}
+
+function syncTiles() {
+    const container = $("tiles");
+    const show = phase.phase !== "lobby";
+    const list = show
+        ? live()
+            ? sortedPlayers()
+            : [...roster].filter((p) => p.connected).sort((a, b) => b.total - a.total)
+        : [];
+    const ids = new Set(list.map((p) => p.id));
+    for (const [id, t] of tiles) {
+        if (!ids.has(id)) {
+            t.el.remove();
+            tiles.delete(id);
+        }
+    }
+    // During a round the leader gets a double-size spotlight tile.
+    const spotlight = live() && list.length >= 5 && !list[0]!.out;
+    const { size, cols } = tileGrid(list.length, spotlight);
+    container.style.gridTemplateColumns = `repeat(${cols}, ${size}px)`;
+    container.style.gap = `${GAP}px`;
+    list.forEach((p, i) => {
+        let t = tiles.get(p.id);
+        if (!t) {
+            const el = document.createElement("div");
+            el.className = "tile";
+            const canvas = document.createElement("canvas");
+            const label = document.createElement("div");
+            label.className = "label";
+            const name = document.createElement("span");
+            name.className = "n";
+            const score = document.createElement("span");
+            score.className = "s";
+            const rank = document.createElement("span");
+            rank.className = "rank";
+            label.append(rank, name, score);
+            el.append(canvas, label);
+            t = { el, canvas, ctx: canvas.getContext("2d")!, name, score, rank, px: 0, drawn: -1 };
+            tiles.set(p.id, t);
+        }
+        const big = spotlight && i === 0;
+        const px = (big ? size * 2 + GAP : size) - 6; // minus the 3px border on each side
+        t.el.classList.toggle("spot", big);
+        if (t.px !== px) {
+            t.ctx = sizeCanvas(t.canvas, px);
+            t.px = px;
+            t.drawn = -1;
+        }
+        t.el.style.borderColor = p.color;
+        t.el.classList.toggle("out", live() && p.out);
+        t.name.textContent = p.name;
+        t.score.textContent = String(live() || phase.phase === "results" ? p.score : p.total);
+        t.rank.textContent = live() ? `#${i + 1}` : "";
+        container.append(t.el); // keeps DOM order == rank order
+    });
+    layoutVer++;
+}
+addEventListener("resize", () => syncTiles());
+
+let lastArenaDraw = 0;
+function frame(now: number) {
+    requestAnimationFrame(frame);
+    overlay();
+    if ($("tiles").hidden || !game) return;
+    if (game.kind === "solo") {
+        // Redraw a tile only when that player sent a new view (~12×/s each).
+        for (const [id, t] of tiles) {
+            const ver = (soloVer.get(id) ?? 0) * 1000 + (layoutVer % 1000);
+            if (ver === t.drawn) continue;
+            t.drawn = ver;
+            const v = soloViews.get(id);
+            try {
+                if (v) game.render(t.ctx, v, { t: now, me: id, tile: t.px < FULL_DETAIL_PX });
+                else {
+                    t.ctx.fillStyle = "#000";
+                    t.ctx.fillRect(0, 0, 1000, 1000);
+                }
+            } catch {}
+        }
+    } else if (arenaView && now - lastArenaDraw >= 45) {
+        // Arena state arrives 20×/s; draw each tile once per update.
+        const ver = arenaVer * 1000 + (layoutVer % 1000);
+        const view = { ...arenaView, staticData: arenaStatic };
+        for (const [id, t] of tiles) {
+            if (t.drawn === ver) continue;
+            t.drawn = ver;
+            try {
+                game.render(t.ctx, view, { t: now, me: id, tile: t.px < FULL_DETAIL_PX });
+            } catch {}
+        }
+        lastArenaDraw = now;
+    }
+}
+requestAnimationFrame(frame);
+
+function overlay() {
+    const el = $("bigOverlay");
+    let html = "";
+    const now = Date.now();
+    if (phase.phase === "countdown" || (phase.phase === "playing" && now - net.toLocal(phase.startAt) < 700)) {
+        const left = net.toLocal(phase.startAt) - now;
+        const label = left > 2000 ? "3" : left > 1000 ? "2" : left > 0 ? "1" : "GO!";
+        if (label !== lastCount) {
+            lastCount = label;
+            play(shellSounds, label === "GO!" ? "go" : "tick");
+        }
+        html = `<div class="count${label === "GO!" ? " go" : ""}">${label}</div>`;
+    } else {
+        lastCount = "";
+        if (phase.phase === "results" && results.length && dismissedRound !== phase.round) {
+            const rows = results
+                .map(
+                    (r) =>
+                        `<tr><td>${r.place}.</td><td><span class="dot" style="background:${r.color}"></span>${esc(r.name)}</td><td>${r.score}</td><td>+${r.points}</td><td><b>${r.total}</b></td></tr>`,
+                )
+                .join("");
+            html = `<div class="panel" title="Click to hide"><h2>ROUND ${phase.round} RESULTS</h2><table><tr><td></td><td></td><td>score</td><td>pts</td><td>total</td></tr>${rows}</table></div>`;
+        }
+    }
+    if (el.dataset.html !== html) {
+        el.dataset.html = html;
+        el.innerHTML = html;
+    }
+}
+
+$("bigOverlay").addEventListener("click", () => {
+    if (phase.phase === "results") dismissedRound = phase.round;
+});
+
+function esc(s: string) {
+    return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+}
+
+// Results header row shouldn't be gold.
+layout();
+void currentUrl;
