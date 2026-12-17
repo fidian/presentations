@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 540" font-family="sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffd54f"/></marker></defs>
+<style>text{fill:#fff;font-size:24px}</style>
+<g transform="translate(150,400) rotate(-35)">
+  <rect x="-150" y="-35" width="150" height="70" rx="20" fill="#888"/>
+  <rect x="-20" y="-28" width="24" height="56" rx="6" fill="#aaa"/>
+  <rect x="-120" y="25" width="40" height="90" rx="10" fill="#666"/>
+</g>
+<line x1="133" y1="375" x2="592" y2="54" stroke="#4fc3f7" stroke-width="3" stroke-dasharray="14 10" opacity="0.8"/><line x1="144" y1="392" x2="603" y2="71" stroke="#4fc3f7" stroke-width="3" stroke-dasharray="14 10" opacity="0.8"/><line x1="156" y1="408" x2="614" y2="87" stroke="#4fc3f7" stroke-width="3" stroke-dasharray="14 10" opacity="0.8"/><line x1="167" y1="425" x2="626" y2="103" stroke="#4fc3f7" stroke-width="3" stroke-dasharray="14 10" opacity="0.8"/>
+<circle cx="420" cy="211" r="40" fill="#fff" stroke="#bbb" stroke-width="2"/>
+<path d="M420,257 V341" stroke="#ffd54f" stroke-width="6" marker-end="url(#a)"/>
+<text x="340" y="376">gravity pulls down</text>
+<path d="M570,281 L470,231" stroke="#ffd54f" stroke-width="6" marker-end="url(#a)"/>
+<text x="530" y="321">still air pushes</text>
+<text x="530" y="349">back into the stream</text>
+<text x="40" y="70">Fast air = lower pressure</text>
+</svg>
