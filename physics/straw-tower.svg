@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" font-family="sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffd54f"/></marker></defs>
+<style>text{fill:#fff;font-size:24px}</style>
+<rect x="60" y="500" width="480" height="10" fill="#555"/>
+<line x1="110" y1="500" x2="490" y2="500" stroke="#ef5350" stroke-width="9" stroke-linecap="round"/><line x1="110" y1="500" x2="140" y2="400" stroke="#42a5f5" stroke-width="9" stroke-linecap="round"/><line x1="490" y1="500" x2="460" y2="400" stroke="#42a5f5" stroke-width="9" stroke-linecap="round"/><line x1="110" y1="500" x2="460" y2="400" stroke="#66bb6a" stroke-width="9" stroke-linecap="round"/><line x1="140" y1="400" x2="460" y2="400" stroke="#42a5f5" stroke-width="9" stroke-linecap="round"/><line x1="140" y1="400" x2="170" y2="300" stroke="#66bb6a" stroke-width="9" stroke-linecap="round"/><line x1="460" y1="400" x2="430" y2="300" stroke="#66bb6a" stroke-width="9" stroke-linecap="round"/><line x1="460" y1="400" x2="170" y2="300" stroke="#ffca28" stroke-width="9" stroke-linecap="round"/><line x1="170" y1="300" x2="430" y2="300" stroke="#66bb6a" stroke-width="9" stroke-linecap="round"/><line x1="170" y1="300" x2="200" y2="200" stroke="#ffca28" stroke-width="9" stroke-linecap="round"/><line x1="430" y1="300" x2="400" y2="200" stroke="#ffca28" stroke-width="9" stroke-linecap="round"/><line x1="170" y1="300" x2="400" y2="200" stroke="#ef5350" stroke-width="9" stroke-linecap="round"/><line x1="200" y1="200" x2="400" y2="200" stroke="#ffca28" stroke-width="9" stroke-linecap="round"/><line x1="200" y1="200" x2="230" y2="100" stroke="#ef5350" stroke-width="9" stroke-linecap="round"/><line x1="400" y1="200" x2="370" y2="100" stroke="#ef5350" stroke-width="9" stroke-linecap="round"/><line x1="400" y1="200" x2="230" y2="100" stroke="#42a5f5" stroke-width="9" stroke-linecap="round"/><line x1="230" y1="100" x2="370" y2="100" stroke="#ef5350" stroke-width="9" stroke-linecap="round"/><circle cx="110" cy="500" r="7" fill="#eee"/><circle cx="490" cy="500" r="7" fill="#eee"/><circle cx="140" cy="400" r="7" fill="#eee"/><circle cx="460" cy="400" r="7" fill="#eee"/><circle cx="170" cy="300" r="7" fill="#eee"/><circle cx="430" cy="300" r="7" fill="#eee"/><circle cx="200" cy="200" r="7" fill="#eee"/><circle cx="400" cy="200" r="7" fill="#eee"/><circle cx="230" cy="100" r="7" fill="#eee"/><circle cx="370" cy="100" r="7" fill="#eee"/>
+<rect x="255" y="50" width="90" height="50" rx="6" fill="#90a4ae" stroke="#cfd8dc" stroke-width="3"/>
+<text x="300" y="83" text-anchor="middle" fill="#000" style="fill:#000;font-weight:bold">Weight</text>
+<path d="M60,495 V60" stroke="#ffd54f" stroke-width="4" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="40" y="40">Height</text>
+<text x="560" y="80">Hold the weight</text>
+<text x="560" y="108">for 10+ seconds</text>
+<text x="560" y="250">Triangles keep</text>
+<text x="560" y="278">their shape</text>
+<path d="M555,262 L430,330" stroke="#fff" stroke-width="2"/>
+<text x="560" y="440">Wide base</text>
+<text x="560" y="468">resists tipping</text>
+<path d="M555,452 L495,495" stroke="#fff" stroke-width="2"/>
+</svg>
