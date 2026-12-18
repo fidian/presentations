@@ -659,7 +659,26 @@ How did you do?
 
 Pay attention to the atmosphere during our tournament.
 
-<a href="http://localhost:3000/host" target="_blank">Press Start to Play</a>
+<style>
+.arcade-start { font-family: "Courier New", monospace; text-transform: uppercase; letter-spacing: 0.1em; }
+.arcade-start .blink { color: #ffe14d; text-shadow: 0 0 8px #ffb000; animation: arcade-blink 1s steps(1) infinite; }
+.arcade-start .buttons { display: flex; justify-content: center; gap: 1.5em; }
+.reveal .arcade-start a, .reveal .arcade-start a:hover { display: block; padding: 0.5em 1em; border: 4px solid; border-radius: 0.3em; background: #000; font-weight: bold; text-decoration: none; transition: transform 0.1s, box-shadow 0.1s; }
+.reveal .arcade-start a .player { display: block; color: #fff; }
+.reveal .arcade-start a.online, .reveal .arcade-start a.online:hover { color: #3ff; border-color: #3ff; box-shadow: 0 0 12px #3ff, inset 0 0 12px #0aa; }
+.reveal .arcade-start a.local, .reveal .arcade-start a.local:hover { color: #f4f; border-color: #f4f; box-shadow: 0 0 12px #f4f, inset 0 0 12px #a0a; }
+.reveal .arcade-start a:hover { transform: scale(1.08); }
+.reveal .arcade-start a.online:hover { box-shadow: 0 0 24px #3ff, inset 0 0 18px #0aa; }
+.reveal .arcade-start a.local:hover { box-shadow: 0 0 24px #f4f, inset 0 0 18px #a0a; }
+@keyframes arcade-blink { 50% { opacity: 0; } }
+</style>
+<div class="arcade-start">
+<p class="blink">Press Start</p>
+<div class="buttons">
+<a class="online" href="https://arcade.scoutmasterbucky.com/host" target="_blank"><span class="player">1P ▶</span>Bucky's Arcade</a>
+<a class="local" href="http://localhost:3000/host" target="_blank"><span class="player">2P ▶</span>Local Arcade</a>
+</div>
+</div>
 
 ---
 
