@@ -1,8 +1,11 @@
-// Starts the presentation server (light-server) and the arcade server together.
+// Starts the presentation server (light-server), plus the arcade server when
+// ../arcade (https://github.com/fidian/arcade) is checked out next to this repo.
 // Usage: bun run start   (from the presentations folder)
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..");
+const arcadeDir = process.env.ARCADE_DIR ?? join(root, "..", "arcade");
 
 const procs = [
     {
@@ -17,13 +20,12 @@ const procs = [
         ],
         cwd: root,
     },
-    {
-        name: "arcade",
-        color: "\x1b[35m",
-        cmd: [process.execPath, "server/index.ts"],
-        cwd: join(root, "arcade"),
-    },
 ];
+if (existsSync(join(arcadeDir, "server/index.ts"))) {
+    procs.push({ name: "arcade", color: "\x1b[35m", cmd: [process.execPath, "server/index.ts"], cwd: arcadeDir });
+} else {
+    console.log(`Arcade not found at ${arcadeDir}; starting slides only.`);
+}
 
 const children: ReturnType<typeof Bun.spawn>[] = [];
 let stopping = false;
