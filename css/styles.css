@@ -1,2 +1,11 @@
 @import "./reveal.css";
 @import "./night.css";
+
+/* Test slide: calibration squares in each corner of the presentation
+   area. Use <!-- .slide: data-state="calibration" --> */
+.reveal-viewport.calibration .slides {
+    background-image: url("./calibration.svg"), url("./calibration.svg"), url("./calibration.svg"), url("./calibration.svg");
+    background-position: left top, right top, left bottom, right bottom;
+    background-repeat: no-repeat;
+    background-size: 120px 120px;
+}
