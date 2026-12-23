@@ -1,6 +1,6 @@
 # Programming Merit Badge Scout Handout
 
-Tyler Akins, 612-387-8102, fidian@rumkin.com (for adults and Scouts with Cyber Chip).
+Tyler Akins, Member ID: 127436653, fidian@rumkin.com, 612-387-8102 (for adults and Scouts with Cyber Chip).
 
 Handout is available online at [https://github.com/fidian/presentations/programming-merit-badge](https://github.com/fidian/presentations/programming-merit-badge)
 
