@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Prints index.html, a list of links to every deck. Needs pup
+# (https://github.com/ericchiang/pup). Usage: ./build-index > index.html
+export LC_ALL=C.UTF-8
 
 link() {
     echo "<a href=\"$1\">${2:-$1}</a>"
@@ -10,7 +13,9 @@ title() {
 
 cd "${0%/*}" || exit 1
 
-echo "<html><head>"
+echo "<!DOCTYPE html>"
+echo "<html lang=\"en\"><head>"
+echo "<meta charset=\"utf-8\" />"
 echo "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />"
 echo "<title>Presentation Index</title></head><body>"
 

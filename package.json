@@ -1,18 +1,27 @@
 {
+    "name": "presentations",
     "private": true,
+    "description": "Slide decks for merit badge classes and other talks, made with reveal.js",
+    "homepage": "https://fidian.github.io/presentations/",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/fidian/presentations.git"
+    },
+    "bugs": "https://github.com/fidian/presentations/issues",
+    "author": "Tyler Akins",
+    "type": "module",
     "scripts": {
+        "check": "bun tools/check-decks.ts",
         "postinstall": "npm run postinstall-js && npm run postinstall-css",
         "postinstall-css": "cp node_modules/reveal.js/dist/reveal.css node_modules/reveal.js/dist/theme/night.css css/",
-        "postinstall-js": "cp node_modules/reveal.js/dist/reveal.mjs js/reveal.js ; cp node_modules/reveal.js/dist/plugin/markdown.mjs js/markdown.js ; cp node_modules/reveal.js/dist/plugin/notes.mjs js/notes.js ; cp node_modules/fudgel/dist/fudgel.mjs js/fudgel.js",
+        "postinstall-js": "cp node_modules/reveal.js/dist/reveal.mjs js/reveal.js && cp node_modules/reveal.js/dist/plugin/markdown.mjs js/markdown.js && cp node_modules/reveal.js/dist/plugin/notes.mjs js/notes.js && cp node_modules/fudgel/dist/fudgel.mjs js/fudgel.js",
         "start": "bun tools/start.ts",
-        "start:slides": "light-server -s . -o -w 'js/*, css/*, **/index.html'",
-        "start:arcade": "cd ../arcade && bun run start"
+        "start:arcade": "cd ../arcade && bun run start",
+        "start:slides": "bun tools/serve.ts",
+        "test": "bun test tools"
     },
     "dependencies": {
-        "fudgel": "^4.1.0",
-        "reveal.js": "latest"
-    },
-    "devDependencies": {
-        "light-server": "latest"
+        "fudgel": "^4.1.1",
+        "reveal.js": "^6.0.2"
     }
 }
