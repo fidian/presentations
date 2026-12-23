@@ -1421,7 +1421,11 @@ const component = (tag, configInitial, constructor) => {
             if (isTemplate(currentNode)) {
                 updateClasses(currentNode);
             }
-            toggleClass(currentNode, cssClassName, true);
+            // Append to the text rather than use classList, which would
+            // drop repeated tokens and collapse whitespace inside any
+            // {{ }} expressions the attribute holds.
+            const classes = getAttribute(currentNode, 'class');
+            setAttribute(currentNode, 'class', classes ? classes + ' ' + cssClassName : cssClassName);
         }
     };
     template.innerHTML = configInitial.template;
